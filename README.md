@@ -1,6 +1,6 @@
 # 📦 Dropzone API
 
-![Java CI with Gradle](https://github.com/YOUR_USER/dropzone/actions/workflows/ci.yml/badge.svg)
+![Java CI](https://github.com/wesley00s/dropzone/actions/workflows/ci.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.1-green)
 ![Terraform](https://img.shields.io/badge/Terraform-IaC-purple)
@@ -15,7 +15,7 @@ The project adheres to modern development best practices, featuring **Infrastruc
 ## 🚀 Technologies
 
 - **Java 21** (LTS)
-- **Spring Boot 3.4.1**
+- **Spring Boot 4.0.1**
 - **Spring Data JPA** (Persistence)
 - **Flyway** (Database Migration)
 - **AWS SDK v2** (S3 Integration)
