@@ -45,7 +45,7 @@ To run this project, you will need:
 
 ### 1. Clone the repository
 ```bash
-git clone [https://github.com/YOUR_USER/dropzone.git](https://github.com/YOUR_USER/dropzone.git)
+git clone https://github.com/Wesley00s/dropzone.git
 cd dropzone
 ```
 
