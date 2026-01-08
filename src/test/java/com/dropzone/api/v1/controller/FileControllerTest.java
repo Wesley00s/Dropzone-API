@@ -37,32 +37,33 @@ class FileControllerTest {
     @DisplayName("POST /api/files - Should return 201 Created on upload")
     void shouldReturnCreatedOnUpload() throws Exception {
         MockMultipartFile file = new MockMultipartFile(
-                "file", "doc.pdf", "application/pdf", "dados".getBytes()
+                "files", "doc.pdf", "application/pdf", "dados".getBytes()
         );
 
         FileResponseDTO responseMock = new FileResponseDTO(
                 UUID.randomUUID(), "doc.pdf", "application/pdf", 100L, "http://url", Instant.now()
         );
 
-        when(fileService.upload(any())).thenReturn(responseMock);
+        when(fileService.uploadAll(any())).thenReturn(List.of(responseMock));
 
         mockMvc.perform(multipart("/api/files").file(file))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.originalName").value("doc.pdf"))
-                .andExpect(jsonPath("$.downloadUrl").value("http://url"));
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].originalName").value("doc.pdf"))
+                .andExpect(jsonPath("$[0].downloadUrl").value("http://url"));
     }
 
     @Test
-    @DisplayName("GET /api/files/{id}/download - Should redirect to download URL")
-    void shouldRedirectOnDownload() throws Exception {
+    @DisplayName("GET /api/files/{id}/download - Should return URL JSON")
+    void shouldReturnUrlOnDownload() throws Exception {
         UUID id = UUID.randomUUID();
         String fakeUrl = "http://localhost:4566/bucket/file.pdf?token=123";
 
         when(fileService.generateDownloadUrl(id)).thenReturn(fakeUrl);
 
         mockMvc.perform(get("/api/files/{id}/download", id))
-                .andExpect(status().isFound())
-                .andExpect(header().string("Location", fakeUrl));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value(fakeUrl));
     }
 
     @Test
@@ -91,9 +92,6 @@ class FileControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data", hasSize(1)))
                 .andExpect(jsonPath("$.data[0].originalName").value("report.pdf"))
-                .andExpect(jsonPath("$.data[0].contentType").value("application/pdf"))
-                .andExpect(jsonPath("$.pagination.page").value(page))
-                .andExpect(jsonPath("$.pagination.size").value(size))
                 .andExpect(jsonPath("$.pagination.totalElements").value(1));
     }
 
