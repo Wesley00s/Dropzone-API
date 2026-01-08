@@ -4,6 +4,7 @@ public record PaginationResponse(
         Integer page,
         Integer size,
         Long totalElements,
-        Integer totalPages
+        Integer totalPages,
+        Long totalSize
 ) {
 }
