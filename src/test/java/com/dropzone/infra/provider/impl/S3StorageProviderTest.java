@@ -63,7 +63,7 @@ class S3StorageProviderTest extends AbstractIntegrationTest {
     void shouldGenerateUrl() {
         String key = "file-url.pdf";
 
-        String url = storageProvider.generateUrl(key);
+        String url = storageProvider.generateUrl(key, "file-url.pdf");
 
         assertThat(url).isNotNull();
         assertThat(url).contains("http");
