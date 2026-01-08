@@ -11,34 +11,30 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @Data
 @RequestMapping("/api/files")
-@CrossOrigin("*")
 public class FileController {
 
     private final FileService fileService;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<FileResponseDTO> upload(
-            @RequestParam("file") MultipartFile file
+    public ResponseEntity<List<FileResponseDTO>> upload(
+            @RequestParam("files") List<MultipartFile> files
     ) {
-        FileResponseDTO response = fileService.upload(file);
-
+        List<FileResponseDTO> response = fileService.uploadAll(files);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<Void> download(@PathVariable UUID id) {
+    public ResponseEntity<Map<String, String>> download(@PathVariable UUID id) {
         String fileUrl = fileService.generateDownloadUrl(id);
 
-        return ResponseEntity.status(HttpStatus.FOUND)
-                .location(URI.create(fileUrl))
-                .build();
+        return ResponseEntity.ok(Map.of("url", fileUrl));
     }
 
     @GetMapping
@@ -47,13 +43,15 @@ public class FileController {
             @RequestParam(name = "size", defaultValue = "10") Integer size
     ) {
         var filePage = fileService.listAll(page, size);
+        var totalSize = fileService.getTotalSize();
         var response = new ApiResponse<>(
                 filePage.getContent(),
                 new PaginationResponse(
                         filePage.getNumber(),
                         filePage.getSize(),
                         filePage.getTotalElements(),
-                        filePage.getTotalPages()
+                        filePage.getTotalPages(),
+                        totalSize
                 )
         );
         return ResponseEntity.ok(response);
