@@ -37,7 +37,6 @@ class S3StorageProviderUnitTest {
     @InjectMocks
     private S3StorageProvider storageProvider;
 
-
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(storageProvider, "bucketName", "test-bucket-mock");
@@ -94,7 +93,7 @@ class S3StorageProviderUnitTest {
         when(s3Presigner.presignGetObject(any(GetObjectPresignRequest.class)))
                 .thenReturn(presignedResponse);
 
-        String resultUrl = storageProvider.generateUrl(key);
+        String resultUrl = storageProvider.generateUrl(key, "document.pdf");
 
         assertThat(resultUrl).isEqualTo("http://localhost:4566/test-bucket-mock/document.pdf?signature=123");
         assertThat(resultUrl).doesNotContain("localstack");
@@ -111,7 +110,9 @@ class S3StorageProviderUnitTest {
 
         when(s3Presigner.presignGetObject(any(GetObjectPresignRequest.class)))
                 .thenReturn(presignedResponse);
-        String resultUrl = storageProvider.generateUrl(key);
+
+        String resultUrl = storageProvider.generateUrl(key, "image.png");
+
         assertThat(resultUrl).isEqualTo(productionUrl);
     }
 }
