@@ -12,7 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Data
@@ -20,6 +22,13 @@ public class FileService {
 
     private final StorageProvider storageProvider;
     private final FileMetadataRepository repository;
+
+    @Transactional
+    public List<FileResponseDTO> uploadAll(List<MultipartFile> files) {
+        return files.stream()
+                .map(this::upload)
+                .collect(Collectors.toList());
+    }
 
     @Transactional
     public FileResponseDTO upload(MultipartFile file) {
@@ -42,7 +51,7 @@ public class FileService {
 
         repository.save(metadata);
 
-        String url = storageProvider.generateUrl(storageKey);
+        String url = storageProvider.generateUrl(storageKey, metadata.getOriginalName());
 
         return new FileResponseDTO(
                 metadata.getId(),
@@ -58,18 +67,21 @@ public class FileService {
         var fileMetadata = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("File not found"));
 
-        return storageProvider.generateUrl(fileMetadata.getStorageKey());
+        return storageProvider.generateUrl(
+                fileMetadata.getStorageKey(),
+                fileMetadata.getOriginalName()
+        );
     }
 
     public Page<FileResponseDTO> listAll(Integer page, Integer size) {
         return repository.findAll
-                (PageRequest.of(page, size))
+                        (PageRequest.of(page, size))
                 .map(metadata -> new FileResponseDTO(
                         metadata.getId(),
                         metadata.getOriginalName(),
                         metadata.getContentType(),
                         metadata.getSize(),
-                        storageProvider.generateUrl(metadata.getStorageKey()),
+                        storageProvider.generateUrl(metadata.getStorageKey(), metadata.getOriginalName()),
                         metadata.getCreatedAt()
                 ));
     }
@@ -80,5 +92,9 @@ public class FileService {
                 .orElseThrow(() -> new RuntimeException("File not found"));
         storageProvider.delete(fileMetadata.getStorageKey());
         repository.delete(fileMetadata);
+    }
+
+    public Long getTotalSize() {
+        return repository.getTotalStorageUsage();
     }
 }
