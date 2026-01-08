@@ -20,13 +20,12 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +40,39 @@ class FileServiceTest {
     @InjectMocks
     private FileService fileService;
 
+    @Test
+    @DisplayName("Should upload multiple files successfully")
+    void shouldUploadMultipleFilesSuccessfully() {
+        MockMultipartFile file1 = new MockMultipartFile(
+                "files", "doc1.pdf", "application/pdf", "content1".getBytes()
+        );
+        MockMultipartFile file2 = new MockMultipartFile(
+                "files", "doc2.jpg", "image/jpeg", "content2".getBytes()
+        );
+        List<MultipartFile> files = List.of(file1, file2);
+
+        when(storageProvider.save(anyString(), any(InputStream.class), anyLong(), anyString()))
+                .thenReturn("storage-key-mock");
+
+        when(storageProvider.generateUrl(anyString(), anyString()))
+                .thenReturn("http://localhost/signed-url");
+
+        when(repository.save(any(FileMetadata.class))).thenAnswer(invocation -> {
+            FileMetadata f = invocation.getArgument(0);
+            f.setId(UUID.randomUUID());
+            return f;
+        });
+
+        List<FileResponseDTO> response = fileService.uploadAll(files);
+
+        assertNotNull(response);
+        assertEquals(2, response.size());
+        assertEquals("doc1.pdf", response.get(0).originalName());
+        assertEquals("doc2.jpg", response.get(1).originalName());
+
+        verify(storageProvider, times(2)).save(anyString(), any(), anyLong(), anyString());
+        verify(repository, times(2)).save(any(FileMetadata.class));
+    }
 
     @Test
     @DisplayName("Should upload file successfully")
@@ -51,7 +83,8 @@ class FileServiceTest {
 
         when(storageProvider.save(anyString(), any(InputStream.class), anyLong(), anyString()))
                 .thenReturn("uuid-test.txt");
-        when(storageProvider.generateUrl(anyString())).thenReturn("http://localhost/signed-url");
+
+        when(storageProvider.generateUrl(anyString(), anyString())).thenReturn("http://localhost/signed-url");
 
         when(repository.save(any(FileMetadata.class))).thenAnswer(invocation -> {
             FileMetadata f = invocation.getArgument(0);
@@ -101,7 +134,6 @@ class FileServiceTest {
         verifyNoInteractions(repository);
     }
 
-
     @Test
     @DisplayName("Should generate download URL successfully")
     void shouldGenerateDownloadUrlSuccessfully() {
@@ -109,9 +141,10 @@ class FileServiceTest {
         FileMetadata metadata = new FileMetadata();
         metadata.setId(id);
         metadata.setStorageKey("s3-key-123");
-
+        metadata.setOriginalName("arquivo.txt");
         when(repository.findById(id)).thenReturn(Optional.of(metadata));
-        when(storageProvider.generateUrl("s3-key-123")).thenReturn("http://signed.url");
+
+        when(storageProvider.generateUrl("s3-key-123", "arquivo.txt")).thenReturn("http://signed.url");
 
         String url = fileService.generateDownloadUrl(id);
 
@@ -130,7 +163,6 @@ class FileServiceTest {
         assertEquals("File not found", exception.getMessage());
     }
 
-
     @Test
     @DisplayName("Should list all files with pagination")
     void shouldListAllFilesWithPagination() {
@@ -146,7 +178,8 @@ class FileServiceTest {
         Page<FileMetadata> pageData = new PageImpl<>(List.of(metadata));
 
         when(repository.findAll(any(Pageable.class))).thenReturn(pageData);
-        when(storageProvider.generateUrl("key-doc")).thenReturn("http://url.com");
+
+        when(storageProvider.generateUrl("key-doc", "doc.pdf")).thenReturn("http://url.com");
 
         Page<FileResponseDTO> result = fileService.listAll(page, size);
 
@@ -157,7 +190,6 @@ class FileServiceTest {
 
         verify(repository).findAll(PageRequest.of(page, size));
     }
-
 
     @Test
     @DisplayName("Should delete file successfully")
@@ -186,5 +218,18 @@ class FileServiceTest {
         assertEquals("File not found", exception.getMessage());
         verify(storageProvider, never()).delete(anyString());
         verify(repository, never()).delete(any(FileMetadata.class));
+    }
+
+    @Test
+    @DisplayName("Should return total storage usage")
+    void shouldReturnTotalStorageUsage() {
+        Long expectedSize = 5000L;
+        when(repository.getTotalStorageUsage()).thenReturn(expectedSize);
+
+        Long result = fileService.getTotalSize();
+
+        assertNotNull(result);
+        assertEquals(expectedSize, result);
+        verify(repository, times(1)).getTotalStorageUsage();
     }
 }
