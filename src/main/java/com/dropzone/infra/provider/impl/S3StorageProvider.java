@@ -45,10 +45,13 @@ public class S3StorageProvider implements StorageProvider {
     }
 
     @Override
-    public String generateUrl(String key) {
+    public String generateUrl(String key, String originalName) {
+        String safeFilename = originalName.replace("\"", "").replace(";", "");
+
         GetObjectRequest objectRequest = GetObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
+                .responseContentDisposition("attachment; filename=\"" + safeFilename + "\"")
                 .build();
 
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
